@@ -2032,28 +2032,36 @@ function XCT(instruction, trapFlag) {
     }
 }
 
+// Execute one processor cycle using the same interrupt, trap and fetch path
+// for interactive and bounded bare-metal execution.
+function executeCycle() {
+    "use strict";
+    var instruction;
+    if (CPU.checkInterruptFlag) {
+        checkInterrupt();
+    }
+    if ((CPU.flags & flagTR3) && CPU.pageEnable) {
+        instruction = readWordFromCurrentTable(0o420 + ((CPU.flags & flagTR3) >>> 7));
+        CPU.flags &= ~flagTR3;
+        XCT(instruction, 1); // Execute trap instruction
+    } else {
+        CPU.savePC = CPU.PC; // Save PC at instruction start in case of pagefail
+        CPU.PC = incrAddress(CPU.PC);
+        if ((instruction = getWordByVirtual(CPU.savePC, accessRead | accessExecute)) >= 0) {
+            XCT(instruction, 0); // Execute instruction at PC
+        }
+    }
+}
+
 // main() executes forever. It executes a batch of instructions and then schedules itself to run again.
 
 function main() {
     "use strict";
-    var loopTime, instruction;
+    var loopTime;
     if (!CPU.halt) {
         loopTime = Date.now();
         for (CPU.loopCount = CPU.loopBase; CPU.loopCount > 0; --CPU.loopCount) {
-            if (CPU.checkInterruptFlag) {
-                checkInterrupt();
-            }
-            if ((CPU.flags & flagTR3) && CPU.pageEnable) {
-				instruction = readWordFromCurrentTable(0o420 + ((CPU.flags & flagTR3) >>> 7));
-				CPU.flags &= ~flagTR3;
-				XCT(instruction, 1); // Execute trap instruction
-            } else {
-				CPU.savePC = CPU.PC; // Save PC at instruction start in case of pagefail
-				CPU.PC = incrAddress(CPU.PC); 
-				if ((instruction = getWordByVirtual(CPU.savePC, accessRead | accessExecute)) >= 0) {
-					XCT(instruction, 0); // Execute instruction at PC
-				}
-			}
+            executeCycle();
         }
         if (!CPU.halt) {
             if (!CPU.loopPause) {
