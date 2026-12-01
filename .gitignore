@@ -1,0 +1,9 @@
+
+# Additional generated build/test output (v1)
+/node_modules/
+/media/
+/build/
+/coverage/
+*.log
+*.pyc
+__pycache__/
