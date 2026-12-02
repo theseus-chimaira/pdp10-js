@@ -37,6 +37,7 @@ function createMachine(options = {}) {
     const panel = { addressSwitches: 0, dataSwitches: 0, operatingSwitches: 0 };
     const host = {
         console: options.console || console,
+        instructionObserver: options.instructionObserver || null,
         setTimeout: timeout,
         setInterval: interval,
         panel,
@@ -55,6 +56,44 @@ function createMachine(options = {}) {
         .map(name => fs.readFileSync(path.join(__dirname, name), "utf8"))
         .join("\n");
     const exportsSource = `
+        // Optional observation of the original lexical CPU functions.
+        // No additional guest accesses, trace buffer or core-source rewrite.
+        if (instructionObserver) {
+            const originalCycle = executeCycle;
+            const originalXCT = XCT;
+            const originalEA = getEffectiveAddress;
+            const originalRead = getWordByVirtual;
+            const originalOperand = readWordForOperand;
+            let resolving = false;
+            executeCycle = function() {
+                instructionObserver.cycleStart(CPU);
+                try { originalCycle(); }
+                finally { instructionObserver.cycleEnd(CPU); }
+            };
+            XCT = function(instruction, trapFlag) {
+                instructionObserver.instruction(CPU, instruction, trapFlag);
+                return originalXCT(instruction, trapFlag);
+            };
+            getEffectiveAddress = function(instruction) {
+                instructionObserver.addressStart(instruction);
+                resolving = true;
+                try {
+                    const address = originalEA(instruction);
+                    instructionObserver.addressEnd(address);
+                    return address;
+                } finally { resolving = false; }
+            };
+            getWordByVirtual = function(address, accessType) {
+                const value = originalRead(address, accessType);
+                if (resolving) instructionObserver.indirect(address, value);
+                return value;
+            };
+            readWordForOperand = function(op, ac, address) {
+                const value = originalOperand(op, ac, address);
+                instructionObserver.operand(value);
+                return value;
+            };
+        }
         return {
             CPU, RP03, tty, pi, apr, pag, mtc, mts, lpt, panel, log,
             main, ttyInput, bootLoad, resetCPU, XCT, executeCycle, getWordByVirtual,
