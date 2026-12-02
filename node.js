@@ -86,6 +86,7 @@ function createMachine(options = {}) {
             getWordByVirtual = function(address, accessType) {
                 const value = originalRead(address, accessType);
                 if (resolving) instructionObserver.indirect(address, value);
+                else if (instructionObserver.read) instructionObserver.read(address, value);
                 return value;
             };
             readWordForOperand = function(op, ac, address) {
