@@ -1210,55 +1210,54 @@ function ASH(opCode, AC, effectiveAddress) {
 
 function ASHC(opCode, AC, effectiveAddress) {
     "use strict";
-    var src, dst, dst2, sign, data;
-    src = effectiveAddress;
+    var src, dst, dst2, sign, fill, scale, data, overflow;
+    // The sign of E and its low eight bits determine the shift count.
+    // The remaining address bits do not participate in the shift.
+    src = effectiveAddress % 256;
+    if (effectiveAddress >= halfSign) {
+        src = (256 - src) % 256;
+        src = -src;
+    }
+    if (!src) return; // A zero shift leaves even the redundant sign alone.
     dst = CPU.accumulator[AC];
     dst2 = CPU.accumulator[nextAC(AC)];
-    if (src && (dst || dst2)) {
-        sign = 0;
-        if (dst >= wordSign) {
-            sign = wordSign;
+    sign = dst >= wordSign ? wordSign : 0;
+    fill = sign ? wordSign - 1 : 0;
+    // Work on the concatenated 35-bit magnitude fields. Reduce before
+    // multiplying so each intermediate is exact in a Javascript Number.
+    dst %= wordSign;
+    dst2 %= wordSign;
+    if (src > 0) {
+        src = Math.min(src, 70);
+        if (src < 35) {
+            scale = power2(35 - src);
+            data = Math.trunc(dst / scale);
+            overflow = data != (sign ? power2(src) - 1 : 0);
+            dst = (dst % scale) * power2(src) + Math.trunc(dst2 / scale);
+            dst2 = (dst2 % scale) * power2(src);
+        } else {
+            src -= 35;
+            scale = power2(35 - src);
+            data = Math.trunc(dst2 / scale);
+            overflow = dst != fill || data != (sign ? power2(src) - 1 : 0);
+            dst = (dst2 % scale) * power2(src);
+            dst2 = 0;
         }
-        if (src < halfSign) { // Arithmetic double shift left
-            src = Math.min(src, 71);
-            if (src < 36) {
-                data = Math.trunc(dst / power2(35 - src)); // Bits which move through sign
-                if (data && data != (power2(src + 1) - 1)) {
-                    setFlags(flagAOV | flagC0); // Set AOV, C0
-                }
-                dst = sign + (dst % power2(35 - src)) * power2(src) + Math.trunc((dst2 % wordSign) / power2(35 - src));
-                dst2 = sign + (dst2 % power2(35 - src)) * power2(src);
-            } else {
-                data = Math.trunc(dst2 / power2(71 - src)); // Bits which move through sign
-                if ((dst || data) && (dst != wordBase - 1 || data != (power2(36 - src) - 1))) {
-                    setFlags(flagAOV | flagC0); // Set AOV, C0
-                }
-                dst = sign + (dst2 % power2(71 - src)) * power2(src);
-                dst2 = 0;
-            }
-        } else { // Arithmetic double shift right
-            src = Math.min(halfBase - src, 71);
-            if (src) {
-                if (src < 36) {
-                    dst2 = sign + (dst % power2(src)) * power2(35 - src) + Math.trunc((dst2 % wordSign) / power2(src));
-                    if (sign) {
-                        dst = wordBase - power2(36 - src) + Math.trunc(dst / power2(src)); // Shift
-                    } else {
-                        dst = Math.trunc(dst / power2(src)); // Shift without sign
-                    }
-                } else {
-                    dst2 = sign + Math.trunc(dst / power2(src - 35));
-                    if (sign) {
-                        dst = wordBase - 1;
-                    } else {
-                        dst = 0;
-                    }
-                }
-            }
+        if (overflow) setFlags(flagAOV | flagTR1);
+    } else {
+        src = Math.min(-src, 70);
+        if (src < 35) {
+            scale = power2(src);
+            dst2 = (dst % scale) * power2(35 - src) + Math.trunc(dst2 / scale);
+            dst = Math.trunc(dst / scale) + (sign ? wordSign - power2(35 - src) : 0);
+        } else {
+            src -= 35;
+            dst2 = Math.trunc(dst / power2(src)) + (sign ? wordSign - power2(35 - src) : 0);
+            dst = fill;
         }
-        CPU.accumulator[AC] = dst;
-        CPU.accumulator[nextAC(AC)] = dst2;
     }
+    CPU.accumulator[AC] = sign + dst;
+    CPU.accumulator[nextAC(AC)] = sign + dst2;
 }
 
 // ROTC double word rotate out one end into the other
