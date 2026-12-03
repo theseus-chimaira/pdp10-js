@@ -1170,12 +1170,20 @@ function DIV(opCode, AC, effectiveAddress) {
     }
 }
 
+// Decode the 9-bit signed shift count from the sign and low eight EA bits.
+// Keep an 18-bit canonical address for the existing shift/rotate routines.
+// DBKAJ explicitly tests sign set with low eight bits zero: right 256,
+// not zero. Bits 19..27 of the effective address do not participate.
+function shiftAddress(ea) {
+    return ea % 256 + (ea >= halfSign ? halfBase - 256 : 0);
+}
+
 // ASH Single word arithmetic shift
 
 function ASH(opCode, AC, effectiveAddress) {
     "use strict";
     var src, dst, sign;
-    src = effectiveAddress;
+    src = shiftAddress(effectiveAddress);
     dst = CPU.accumulator[AC];
     if (dst) {
         if (src < halfSign) { // Arithmetic shift left
@@ -1211,13 +1219,8 @@ function ASH(opCode, AC, effectiveAddress) {
 function ASHC(opCode, AC, effectiveAddress) {
     "use strict";
     var src, dst, dst2, sign, fill, scale, data, overflow;
-    // The sign of E and its low eight bits determine the shift count.
-    // The remaining address bits do not participate in the shift.
-    src = effectiveAddress % 256;
-    if (effectiveAddress >= halfSign) {
-        src = (256 - src) % 256;
-        src = -src;
-    }
+    src = shiftAddress(effectiveAddress);
+    if (src >= halfSign) src -= halfBase;
     if (!src) return; // A zero shift leaves even the redundant sign alone.
     dst = CPU.accumulator[AC];
     dst2 = CPU.accumulator[nextAC(AC)];
@@ -1265,7 +1268,7 @@ function ASHC(opCode, AC, effectiveAddress) {
 function ROTC(opCode, AC, effectiveAddress) {
     "use strict";
     var src, dst, dst2, data;
-    src = effectiveAddress;
+    src = shiftAddress(effectiveAddress);
     dst = CPU.accumulator[AC];
     dst2 = CPU.accumulator[nextAC(AC)];
     if (dst || dst2) {
@@ -1307,7 +1310,7 @@ function ROTC(opCode, AC, effectiveAddress) {
 function LSHC(opCode, AC, effectiveAddress) {
     "use strict";
     var src, dst, dst2;
-    src = effectiveAddress;
+    src = shiftAddress(effectiveAddress);
     dst = CPU.accumulator[AC];
     dst2 = CPU.accumulator[nextAC(AC)];
     if (src && (dst || dst2)) {
@@ -1524,7 +1527,7 @@ function XCT(instruction, trapFlag) {
                         break;
                     case 0o241: // ROT  rotate out of one end into the other
                         //LOG_INSTRUCTION(instruction, AC, effectiveAddress, "ROT");
-                        src = effectiveAddress;
+                        src = shiftAddress(effectiveAddress);
                         dst = CPU.accumulator[AC];
                         if (dst) {
                             if (src < halfSign) {
@@ -1547,7 +1550,7 @@ function XCT(instruction, trapFlag) {
                         break;
                     case 0o242: // LSH  zero fill shift
                         //LOG_INSTRUCTION(instruction, AC, effectiveAddress, "LSH");
-                        src = effectiveAddress;
+                        src = shiftAddress(effectiveAddress);
                         dst = CPU.accumulator[AC];
                         if (src && dst) {
                             if (src < halfSign) { // Shift left
