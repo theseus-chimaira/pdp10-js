@@ -1803,12 +1803,12 @@ function XCT(instruction, trapFlag) {
                             dst = CPU.accumulator[AC];
                             data = 0;
                             if ((dst % wordSign) + (src % wordSign) >= wordSign) {
-                                data |= flagC0; // Will set C0
+                                data |= flagC1; // Carry out of bit 1
                             }
                             dst += src;
                             if (dst >= wordBase) {
                                 dst -= wordBase;
-                                data |= flagC1; // Will set C1
+                                data |= flagC0; // Carry out of bit 0
                             }
                             if (writeResult(dst) >= 0) {
                                 if (data) {
@@ -1828,17 +1828,15 @@ function XCT(instruction, trapFlag) {
                         if ((src = readWordForOperand(opCode, AC, effectiveAddress)) >= 0) {
                             dst = CPU.accumulator[AC];
                             data = 0;
-                            if (src) {
-                                src = wordBase - src; // Make src -ve for subtract
-                                if ((dst % wordSign) + (src % wordSign) >= wordSign) {
-                                    data |= flagC0; // Will set C0
-                                }
-                                dst += src;
-                                if (dst >= wordBase) {
-                                    dst -= wordBase;
-                                    data |= flagC1; // Will set C1
-                                }
+                            // Subtraction is addition of the complement plus one.
+                            // Retain both carries even for a zero or minimum operand.
+                            if ((dst % wordSign) >= (src % wordSign)) {
+                                data |= flagC1;
                             }
+                            if (dst >= src) {
+                                data |= flagC0;
+                            }
+                            dst = (dst + wordBase - src) % wordBase;
                             if (writeResult(dst) >= 0) {
                                 if (data) {
                                     if (data != (flagC0 | flagC1)) {

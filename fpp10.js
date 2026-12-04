@@ -332,6 +332,16 @@ function fromLowBaseMultiply(splitDouble, baseWord) { // four words of 17 bits t
         splitDouble[3] = (baseWord[1] % SHIFT6) * SHIFT29 + baseWord[2] * SHIFT12 + Math.round(baseWord[3] / SHIFT5);
         splitDouble[1]--;
     }
+    // Rounding can carry out of the 35-bit low fraction. Propagate
+    // it before packing the two words (the low sign bit is not data).
+    if (splitDouble[3] >= wordSign) {
+        splitDouble[3] -= wordSign;
+        splitDouble[2]++;
+        if (splitDouble[2] == BIT8) {
+            splitDouble[2] = BIT9;
+            splitDouble[1]++;
+        }
+    }
 }
 
 // Convert base 17 back to double fraction - Divide also does limited normalization which can cause overflow for non-normalized operands
@@ -474,8 +484,9 @@ function writeDouble(AC, splitDouble) {
                 //    CPU.accumulator[AC] = (exponent ^ 0o777) * BIT8 + (BIT8 - hiWord - 1);
                 CPU.accumulator[nextAC(AC)] = wordSign - loWord;
             } else {
-                CPU.accumulator[AC] = wordBase - exponent * BIT8 - hiWord - 1;
-                //    CPU.accumulator[AC] = (exponent ^ 0o777) * BIT8 + (BIT8 - hiWord);
+                // With a zero low word the two's complement carries into
+                // the high word; there is no borrow from the low fraction.
+                CPU.accumulator[AC] = wordBase - exponent * BIT8 - hiWord;
                 CPU.accumulator[nextAC(AC)] = 0;
             }
         }
@@ -540,12 +551,13 @@ function normalizeDouble(splitDouble) {
         } else {
             if (hiWord < BIT9) {
                 do {
-                    hiWord *= 2;
+                    // Propagate the low-word carry on each shift, including
+                    // when cancellation leaves only a fractional low word.
                     loWord *= 2;
+                    hiWord = hiWord * 2 + Math.trunc(loWord / wordSign);
+                    loWord %= wordSign;
                     exponent--;
                 } while (hiWord < BIT9);
-                hiWord = hiWord + Math.trunc(loWord / wordSign);
-                loWord = loWord % wordSign;
             }
         }
         splitDouble[1] = exponent;
@@ -564,6 +576,12 @@ function doubleFloatOp(opCode, AC, effectiveAddress) {
     if (readDoubleByVirtual(doubleOperand, effectiveAddress) >= 0) {
         acc = splitDouble(CPU.accumulator[AC], CPU.accumulator[nextAC(AC)]);
         if (doubleOp(acc, splitDouble(doubleOperand[0], doubleOperand[1]), opCode & 0x3) >= 0) {
+            // KI10 DNT1-DNT3: a positive add/subtract result with no
+            // significant bits in ARX-AR is zero, even if MQ is nonzero.
+            // Negative cancellation must retain the low-order remainder.
+            if ((opCode == 0o110 || opCode == 0o111) && acc[0] > 0 && !acc[2] && acc[3] < 1) {
+                acc[3] = 0;
+            }
             if (opCode != 0o112) {
                 normalizeDouble(acc); // All double float operations normalise
             }
