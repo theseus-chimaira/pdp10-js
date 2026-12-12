@@ -13,24 +13,6 @@ results constitute executed acceptance tests.
 
 ## 1. Completed work
 
-- [x] Native Node.js runtime, no npm dependencies (b452782).
-- [x] Alpine edge Node.js v26.13.1 installed and verified.
-- [x] Share original CPU, arithmetic, I/O and bootstrap code with browser.
-- [x] Local asynchronous SIMH image access, 1 MiB blocks, zero padding
-      at EOF, release CPU after transfer failures.
-- [x] Raw CTY input/output, queued typeahead and interactive Ctrl-] exit;
-      Ctrl-C is passed to the guest.
-- [x] Host printer output callback (handler only; guest LPT still disabled).
-- [x] Remove contextified VM execution overhead (7204103): use
-      vm.compileFunction with shared lexical state and explicit callbacks.
-      Representative loader batches grew from roughly 350 to 30000
-      instructions per eight-millisecond batch (~86x; not a controlled
-      CPU benchmark).
-- [x] Obtain and validate the four original TOPS-10 6.03A RP03 images.
-- [x] Boot real TOPS-10, log in and execute SYSTAT in native Node.js.
-- [x] Push emulator commits to main and diagnostic/documentation commits
-      to their respective pdp10-js-node-v1 branches.
-
 ### Original disk media
 
 Local installation: $HOME/pdp10-images/tops10-603a-ki10-v1/
