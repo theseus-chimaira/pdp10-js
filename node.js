@@ -183,8 +183,9 @@ function cli() {
     if (values.help) {
         process.stdout.write(
             "Usage: node node.js [--media-dir DIR] [--printer FILE]\n" +
-            "RP03 images: dpa0.dsk ... dpa7.dsk; tapes: mta0.tap ... mta2.tap.\n" +
+            "RP03 images: dpa0.dsk ... dpa3.dsk; tapes: mta0.tap ... mta2.tap.\n" +
             "Images are read-only; guest disk changes live in memory.\n" +
+            "Printer output callback only; guest LPT dispatch is disabled.\n" +
             "Ctrl-] exits; Ctrl-C is sent to the guest on a raw terminal.\n");
         return;
     }

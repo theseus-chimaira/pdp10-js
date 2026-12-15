@@ -34,6 +34,17 @@ doas apk update
 doas apk add --upgrade nodejs
 ```
 
+Install the checked source snapshot and launcher with:
+
+```sh
+PDP10_PREFIX="$HOME/cross" ./build.sh
+pdp10-js --media-dir /path/to/images
+```
+
+The prefix must be set; no npm packages are required. Installation uses the
+shared installation-only privilege policy (PDP10_INSTALL_PRIV).
+Batch execution uses the canonical p10run-js adapter from daimos-tools.
+
 Run the emulator from the checkout:
 
 ```sh
@@ -46,7 +57,7 @@ The CTY is a raw seven-bit character stream, not a VT52 screen renderer.
 For screen-oriented programs use the original browser interface.
 
 The media directory defaults to the current working directory. Name SIMH
-RP03 images `dpa0.dsk` through `dpa7.dsk` and tape images `mta0.tap`
+RP03 images `dpa0.dsk` through `dpa3.dsk` and tape images `mta0.tap`
 through `mta2.tap`. The images are not included in this repository.
 The existing SIMH disk format stores each 36-bit word in eight bytes,
 little-endian. Disk writes are cached in RAM and discarded on exit, as
@@ -54,7 +65,8 @@ in the browser; the source images are never modified.
 
 The optional `--printer FILE` appends printer output to a host file;
 otherwise printer output goes to stderr. The original browser version
-remains available through `pdp10.html`.
+remains available through `pdp10.html`. Guest LPT dispatch is disabled;
+the printer option only configures the host callback.
 
 The Node host shares the original CPU, floating-point, I/O and bootstrap
 scripts in one compiled lexical scope. It reads local image blocks asynchronously
