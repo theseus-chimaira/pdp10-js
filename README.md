@@ -37,12 +37,12 @@ doas apk add --upgrade nodejs
 Install the checked source snapshot and launcher with:
 
 ```sh
-PDP10_PREFIX="$HOME/cross" ./build.sh
+PDP10_PREFIX="$HOME/cross" make install
 pdp10-js --media-dir /path/to/images
 ```
 
 The prefix must be set; no npm packages are required. Installation uses the
-shared installation-only privilege policy (PDP10_INSTALL_PRIV).
+Makefile installation-only privilege policy (PDP10_INSTALL_PRIV).
 Batch execution uses the canonical p10run-js adapter from daimos-tools.
 
 Run the emulator from the checkout:
