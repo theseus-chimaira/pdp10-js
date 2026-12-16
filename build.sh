@@ -11,11 +11,7 @@ export TMPDIR
 
 cd "$root"
 command -v node >/dev/null
-for name in node.js pdp10.js fpp10.js io.js boot.js vt52.js diags/*.js; do
-    node --check "$name"
-done
-
-set -f
+command -v python3 >/dev/null
 mkdir -p "$TMPDIR"
 work=$(mktemp -d "$TMPDIR/pdp10-js.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -24,11 +20,11 @@ mkdir "$work/snapshot"
 for name in node.js pdp10.js fpp10.js io.js boot.js vt52.js pdp10.html pdp10.svg boot.mac latrobe_ki10.jpg README.md TODO.md assets diags; do
     cp -R "$name" "$work/snapshot/"
 done
-git rev-parse HEAD > "$work/snapshot/SOURCE-COMMIT.txt"
-# Do not identify an uncommitted source snapshot as a pristine commit.
-if ! git diff --quiet HEAD --; then
-    printf 'modified\n' >> "$work/snapshot/SOURCE-COMMIT.txt"
-fi
+p10_source_commit "$root" > "$work/snapshot/SOURCE-COMMIT.txt"
+# Check the exact files that will be installed.
+for name in "$work/snapshot/"*.js "$work/snapshot/diags/"*.js; do
+    node --check "$name"
+done
 cat > "$work/launcher" <<'EOF'
 #!/bin/sh
 set -eu

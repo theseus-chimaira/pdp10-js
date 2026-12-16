@@ -1,4 +1,4 @@
-# POSIX shell installation-only privilege helpers, v1.
+# POSIX shell installation-only privilege helpers.
 # Source after setting the installation prefix. Never elevate a build.
 # PDP10_INSTALL_PRIV=auto|always|never; DOAS and SUDO accept command
 # names and fixed options (word splitting only, no eval).
@@ -122,4 +122,18 @@ except BaseException:
     raise
 print("Installed source snapshot:", dest)
 PY
+}
+
+# Identify an actual checkout or a source export carrying its origin marker.
+# Do not mistake an enclosing Git repository for the exported source.
+p10_source_commit()
+{
+    if [ -e "$1/.git" ]; then
+        git -C "$1" rev-parse HEAD || return
+        if ! git -C "$1" diff --quiet HEAD --; then
+            printf 'modified\n'
+        fi
+    else
+        cat "$1/SOURCE-COMMIT.txt"
+    fi
 }
