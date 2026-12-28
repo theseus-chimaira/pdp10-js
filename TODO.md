@@ -62,8 +62,9 @@ values, but has no graphical server or remote panel protocol.
 - [ ] Complete READ IN (currently cosmetic), paging-aware examine/
       deposit, address break/stop, instruction stepping and operating
       switch effects. Verify the data lights against hardware semantics.
-- [ ] Fix browser REBOOT referring to undefined boot(); provide correct
-      bootstrap/reset behavior without duplicate execution loops.
+- [x] Replace undefined browser REBOOT handler with bootstrap reload;
+      reject active RP03 transfers and guard pending CPU callbacks.
+- [ ] Verify browser REBOOT interactively and qualify full hardware reset.
 - [ ] Centralize CPU scheduling: prevent duplicate main() callbacks
       across start/continue/reset, pending DMA and disconnect/reconnect;
       halt at instruction boundaries and handle outstanding I/O safely.
