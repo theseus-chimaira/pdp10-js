@@ -917,7 +917,7 @@
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(27))">ESC</button>
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(9))">TAB</button>
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(0))">Break</button>
-      <button onclick="vt52Put(0,10);boot();">REBOOT</button>
+      <button onclick="if (!reboot()) alert('Disk busy; retry after I/O completes.');">REBOOT</button>
     </p>
     <p>
     <div id="lpt"></div>

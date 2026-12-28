@@ -103,7 +103,7 @@ function createMachine(options = {}) {
         }
         return {
             CPU, RP03, tty, pi, apr, pag, mtc, mts, lpt, panel, log,
-            main, ttyInput, bootLoad, resetCPU, XCT, executeCycle, getWordByVirtual,
+            main, ttyInput, bootLoad, reboot, resetCPU, XCT, executeCycle, getWordByVirtual,
             mapVirtualToPhysical, readWordByPhysical, writeWordByPhysical,
             extractXHR, getData, diskIO, ioLPT, ioAPR, ioTTY, ioDPC,
             get diskBlockReader() { return diskBlockReader; },

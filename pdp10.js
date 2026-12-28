@@ -2055,10 +2055,12 @@ function executeCycle() {
 
 // main() executes forever. It executes a batch of instructions and then schedules itself to run again.
 
+var mainPending = false;
+
 function main() {
     "use strict";
     var loopTime;
-    if (!CPU.halt) {
+    if (!CPU.halt && !CPU.loopPause && !mainPending) {
         loopTime = Date.now();
         for (CPU.loopCount = CPU.loopBase; CPU.loopCount > 0; --CPU.loopCount) {
             executeCycle();
@@ -2073,7 +2075,11 @@ function main() {
                         CPU.loopBase = Math.max(72, Math.trunc(CPU.loopBase * 8 / loopTime));
                     }
                 }
-                setTimeout(main, 3);
+                mainPending = true;
+                setTimeout(function() {
+                    mainPending = false;
+                    main();
+                }, 3);
             }
         }
     }

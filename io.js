@@ -480,7 +480,7 @@ function RP03_writeCompletion() {
     writeWordByPhysical(RP03.icwa | 1, completionWord);
 }
 
-function RP03_coomplete() {
+function RP03_complete() {
     RP03_writeCompletion();
     RP03.coniStatus |= BIT18; // Search complete
     RP03.coniStatus &= ~BIT31; // Controller is no longer busy
@@ -504,7 +504,7 @@ function RP03_end(err, controller, drive, position, address, count) {
         if (drive == RP03.busyDrive) {
             RP03.coniStatus |= BIT18; // Search complete
         }
-        interrupt(1, 50, deviceDPC, RP03.coniStatus, RP03_coomplete);
+        interrupt(1, 50, deviceDPC, RP03.coniStatus, RP03_complete);
         //}
     }
 }
