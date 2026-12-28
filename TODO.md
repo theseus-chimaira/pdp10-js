@@ -27,15 +27,16 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
 - [ ] Build focused, source-backed tests for each confirmed CPU bug;
       compare with historical manuals and a known-good KI10 simulator
       (e.g. sims/BIN/pdp10-ki).
-- [ ] Audit arithmetic flags, double-word sign/normalization,
-      shifts/rotates, floating-point rounding and exceptions,
-      byte pointer semantics, indirect and PXCT addressing,
-      paging/protection, UUO/trap and PI behavior.
+- [ ] Qualify remaining arithmetic flag behavior (including overflow),
+      floating-point operations beyond the corrected double add/subtract
+      cases, byte pointers, indirect and PXCT addressing, paging and
+      protection, UUO/trap and PI behavior. ADD/SUB carry corrections,
+      double add/subtract cancellation and shift-count decoding are
+      completed; retain their existing regressions rather than reopen
+      those fixes without new failure evidence.
 - [ ] Audit nonexistent-memory behavior and undefined panic() calls;
       return correct architectural error/status rather than host crashes.
 - [ ] Verify clock timing and APR reset/error semantics.
-- [ ] Keep TOPS-10 boot and all existing regressions passing after each
-      fix. Do not claim a diagnostic pass solely because it executed.
 
 ## 2. Priority 2: original graphical front panel on Node.js
 
@@ -138,3 +139,4 @@ values, but has no graphical server or remote panel protocol.
 - Before declaring a stage complete: run relevant focused tests,
   synthetic host regressions, real TOPS-10 acceptance, and applicable
   historical diagnostics; record remaining limitations explicitly.
+  Do not claim a diagnostic pass solely because it executed.

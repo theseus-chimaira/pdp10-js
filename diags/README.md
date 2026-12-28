@@ -83,3 +83,29 @@ DIAMON CMD - DBKAH
 
 .
 ```
+
+## Recovered basic diagnostics
+
+Original SAV binaries in `sav/` were retrieved from
+https://pdp-10.trailing-edge.com/klad_sources/01/klad.sources/
+Convert with `python3 diags/sav-to-js.py diags/sav/dbkaa.sav diags/DBKAA.js`
+from the repository root. The five-byte core format and every loaded word
+were checked against SIMH KI10 `load -c -s`. This validates conversion,
+not diagnostic execution. DBKCB remains missing.
+
+SHA-256 of archived binaries:
+
+```text
+5e9778443e55646491e52a894aa6998274d540dc8ea960adb76f3255c4556c43  dbkaa.sav
+ee98cccf47b790a29897486816fd2d5e83dde3f66358c9b08eff345adc1b4095  dbkab.sav
+3fddfa3ec81adffbe2067064ce45c06446ad2ba2d8e348bbde8f466075309cd0  dbkad.sav
+5c523848410dc48bcd71c51293b7dcd179ef73a4de983cda544c5dafdeabd76e  dbkae.sav
+a941a3cb684f59b6d5949e79ad0239b542fbb03f4321f254c28ada90b7b4b8bc  dbkaf.sav
+3fc5d40e51cdb833ced6d20d9779d0300a1b1dcb3805b470e88b6c56a96b6db7  dbkag.sav
+```
+
+DBKAC was recovered from the Interim Computer Museum tape 400176.tu56
+(10NOV4, 1972-03-16), via ftp://ftp.sdf.org/pub/icm/dectapes/pdp10/400176.tu56
+using tendmp -x from https://github.com/larsbrinkhoff/pdp10-its-disassembler.
+All 1772 loaded words and entry 004001 match SIMH.
+SHA-256 dbkac.sav: cddd15719c0402634d08ec460e3e730bbdfd1d475b1697b414c48389e4061403
