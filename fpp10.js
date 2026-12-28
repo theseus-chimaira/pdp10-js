@@ -597,7 +597,7 @@ function doubleFloatOp(opCode, AC, effectiveAddress) {
 // coming from the lower 27 bits in each word.
 function writeLong(AC, splitDouble) {
     "use strict";
-    var sign, exponent, hiWord = splitDouble[2],
+    var sign, exponent, lowExponent, hiWord = splitDouble[2],
         loWord = Math.trunc(splitDouble[3] / 256); // Use only 27 bits of low word
     if (!hiWord && !loWord) {
         CPU.accumulator[AC] = 0;
@@ -605,6 +605,9 @@ function writeLong(AC, splitDouble) {
     } else {
         sign = splitDouble[0];
         exponent = splitDouble[1];
+        // The low fraction has its own exponent, 27 below the high one.
+        // Test its range before truncating the high exponent to eight bits.
+        lowExponent = exponent - 27;
         if (exponent < 0) {
             setFlags(flagTR1 | flagAOV | flagFOV | flagFXU); // Exponent underflow
             exponent &= 0xff;
@@ -614,28 +617,23 @@ function writeLong(AC, splitDouble) {
                 exponent &= 0xff;
             }
         }
-        if (exponent == 205) {
-            console.log("DEBUG " + sign + "  " + exponent + " (" + exponent.toString(8) + ") " + hiWord.toString(8) + " " + loWord.toString(8) + " [" + (BIT8 - loWord).toString(8) + "] " + splitDouble[3].toString(8));
-        }
-
-        //console.log("DEBUG " + sign + "  " + exponent + " (" + exponent.toString(8) + ") " + hiWord.toString(8) + " " + loWord.toString(8) + " [" + (BIT8 - loWord).toString(8) + "] " + splitDouble[3].toString(8));
         if (sign >= 0) {
             CPU.accumulator[AC] = exponent * BIT8 + hiWord;
-            if (loWord && (exponent < 101 || exponent >= 128)) {
-                CPU.accumulator[nextAC(AC)] = ((exponent - 27) & 0xff) * BIT8 + loWord;
+            if (loWord && lowExponent >= 0 && lowExponent <= 255) {
+                CPU.accumulator[nextAC(AC)] = lowExponent * BIT8 + loWord;
             } else {
                 CPU.accumulator[nextAC(AC)] = 0;
             }
         } else {
             if (loWord) {
                 hiWord++;
-                if (exponent >= 101 && exponent < 128) {
+                if (lowExponent < 0 || lowExponent > 255) {
                     loWord = 0;
                 }
             }
             CPU.accumulator[AC] = wordBase - (exponent * BIT8) - hiWord;
             if (loWord) {
-                CPU.accumulator[nextAC(AC)] = ((exponent - 27) & 0xff) * BIT8 + (BIT8 - loWord);
+                CPU.accumulator[nextAC(AC)] = lowExponent * BIT8 + (BIT8 - loWord);
             } else {
                 CPU.accumulator[nextAC(AC)] = 0;
             }

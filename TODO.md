@@ -22,13 +22,19 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
 - [ ] Complete user-mode DBKAA-DBKAG qualification. DBKAA, DBKAB and
       DBKAD-DBKAG returned to DIAMON; DBKAC was missing from the tape.
 - [ ] Investigate DBKAH user-mode illegal instruction at PC 030707;
-      reproduced even with SUBUSR restored. Standalone DBKAH now
+      reproduced even with SUBUSR restored. The traced instruction is
+      DATAI APR,1 (700040000001) with USR set and IOT clear; verify the
+      documented standalone/user-mode startup contract before changing
+      privilege handling. Standalone DBKAH now
       completes three iterations after the APR clock request fix.
 - [ ] Run all applicable bundled diagnostics with bounded execution,
       explicit PASS/FAIL/timeout results and first failing PC/opcode.
-- [ ] Investigate DBKAI (reached SHIFT-ROTATE banner) and DBKDA (floating-point
-      discrepancy reports). Verify initialization before treating
-      reports as CPU defects.
+- [ ] Qualify DBKAI (reached SHIFT-ROTATE banner; standalone execution
+      did not establish completion within the exploratory time limit).
+- [ ] Continue DBKDA arithmetic reliability diagnostic. FMPL low-word
+      exponent handling corrected and regression-tested. Replay now
+      reaches the FDVL divide-check discrepancy at 032125; DEC and SIMH
+      agree that AC1/AC2 must remain unchanged with the divide-check flag.
 - [ ] Build focused, source-backed tests for each confirmed CPU bug;
       compare with historical manuals and a known-good KI10 simulator
       (e.g. sims/BIN/pdp10-ki).
