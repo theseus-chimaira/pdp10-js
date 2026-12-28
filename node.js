@@ -34,6 +34,12 @@ function createMachine(options = {}) {
         return timer;
     }
 
+    function stopTimers() {
+        closed = true;
+        for (const timer of timers) clearTimeout(timer);
+        timers.clear();
+    }
+
     const panel = { addressSwitches: 0, dataSwitches: 0, operatingSwitches: 0 };
     const host = {
         console: options.console || console,
@@ -199,6 +205,7 @@ function createMachine(options = {}) {
                 writableImages.set(name, image);
             }
         } catch (error) {
+            stopTimers();
             releaseLocks();
             throw error;
         }
@@ -229,10 +236,8 @@ function createMachine(options = {}) {
         },
         close() {
             if (closed) return;
-            closed = true;
+            stopTimers();
             releaseLocks();
-            for (const timer of timers) clearTimeout(timer);
-            timers.clear();
         }
     };
 }
