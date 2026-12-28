@@ -11,6 +11,11 @@
 #include <string.h>
 #include <errno.h>
 
+/* Media root inside the web server chroot. */
+#ifndef DISK_ROOT
+#define DISK_ROOT "/htdocs/ki10"
+#endif
+
 static int reply(int status, const char *message)
 {
     printf("Status: %d %s\r\nCache-Control: no-store\r\n"
@@ -33,11 +38,11 @@ static int number(const char *s, unsigned long long *value)
 static int session(const char *token, int acquire)
 {
     char image[128], lock[160], owner[128];
-    int drive, fd, count = 0, created[8] = {0};
+    int drive, fd, count = 0, released = 0, created[8] = {0};
     struct stat st;
     ssize_t n;
     for (drive = 0; drive < 8; drive++) {
-        snprintf(image, sizeof image, "/htdocs/ki10/dpa%d.dsk", drive);
+        snprintf(image, sizeof image, DISK_ROOT "/dpa%d.dsk", drive);
         if (lstat(image, &st)) {
             if (errno == ENOENT) continue;
             goto fail;
@@ -57,16 +62,18 @@ static int session(const char *token, int acquire)
             close(fd);
             if (n == 64 && !memcmp(owner, token, 64)) {
                 if (unlink(lock)) goto fail;
+                released++;
             }
         }
         count++;
     }
+    if (!acquire && !released) return reply(403, "Invalid Session");
     return reply(count ? 200 : 404, count ? "OK" : "No Images");
 fail:
     for (drive = 0; drive < 8; drive++) {
         if (!created[drive]) continue;
         snprintf(lock, sizeof lock,
-                 "/htdocs/ki10/dpa%d.dsk.pdp10-js-write-lock", drive);
+                 DISK_ROOT "/dpa%d.dsk.pdp10-js-write-lock", drive);
         unlink(lock);
     }
     return reply(409, "Media Conflict");
@@ -94,7 +101,7 @@ int main(void)
     /* POSIX record lock is released automatically when CGI exits. */
     {
         struct flock guard;
-        int guardfd = open("/htdocs/ki10/.session-guard",
+        int guardfd = open(DISK_ROOT "/.session-guard",
                            O_RDWR | O_CREAT | O_NOFOLLOW, 0600);
         if (guardfd < 0) return reply(500, "Lock Failed");
         memset(&guard, 0, sizeof guard);
@@ -109,7 +116,7 @@ int main(void)
         query[1] != ':' || !number(query + 2, &offset) ||
         !number(getenv("CONTENT_LENGTH"), &length) || !length || length > 1048576)
         return reply(400, "Bad Request");
-    snprintf(image, sizeof image, "/htdocs/ki10/dpa%c.dsk", query[0]);
+    snprintf(image, sizeof image, DISK_ROOT "/dpa%c.dsk", query[0]);
     snprintf(lock, sizeof lock, "%s.pdp10-js-write-lock", image);
     lfd = open(lock, O_RDONLY | O_NOFOLLOW);
     if (lfd < 0) return reply(403, "No Session");
