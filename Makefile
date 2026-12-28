@@ -1,7 +1,7 @@
 # Native JavaScript snapshot build and installation.
 SNAPSHOT_NAME = pdp10-js
 LAUNCHER_NAME = pdp10-js
-SNAPSHOT_FILES = node.js pdp10.js fpp10.js io.js boot.js vt52.js pdp10.html pdp10.svg boot.mac latrobe_ki10.jpg README.md TODO.md assets diags
+SNAPSHOT_FILES = browser-storage.js disk-cgi.c node.js pdp10.js fpp10.js io.js boot.js vt52.js pdp10.html pdp10.svg boot.mac latrobe_ki10.jpg README.md TODO.md assets diags
 
 define LAUNCHER
 #!/bin/sh

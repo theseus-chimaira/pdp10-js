@@ -62,6 +62,17 @@ var diskBlockReader = function(url, block, done) {
     xhr.send(null);
 };
 
+var diskBlockWriter = null; // Optional synchronous host write-through.
+
+// Commit only modified bytes; discard a possibly inconsistent cache on error.
+function commitDiskRange(unit, block, start, end) {
+    if (!diskBlockWriter || start == end) return true;
+    if (diskBlockWriter(unit.url, block * IO_BLOCKSIZE + start,
+        unit.cache[block].subarray(start, end))) return true;
+    delete unit.cache[block];
+    return false;
+}
+
 // Release the CPU after an asynchronous transfer, including error paths.
 function resumeDiskCPU() {
     if (CPU.loopPause) {
@@ -76,7 +87,8 @@ function resumeDiskCPU() {
 
 function getData(xhr, operation, controller, drive, position, address, count) {
     "use strict";
-    if (extractXHR(xhr, controller.unit[drive].cache, ~~(position / IO_BLOCKSIZE)) < 0) {
+    if ((diskBlockWriter && operation >= 1 && operation <= 3 && xhr.status == 200) ||
+        extractXHR(xhr, controller.unit[drive].cache, ~~(position / IO_BLOCKSIZE)) < 0) {
         controller.postProcess(1, controller, drive, position, address, count); // NXD - invoke error callback
         resumeDiskCPU();
     } else {
@@ -91,7 +103,7 @@ function getData(xhr, operation, controller, drive, position, address, count) {
 
 function diskIO(operation, controller, drive, position, address, count, delay) {
     "use strict";
-    var block, offset, cache, data, i;
+    var block, offset, cache, data, i, writeStart;
             if (delay) {
                 CPU.loopPause = 1; // Pause CPU loop to avoid disk timeouts
                 //CPU.loopCount = 32; // Don't allow too many instructions until pause
@@ -111,6 +123,7 @@ function diskIO(operation, controller, drive, position, address, count, delay) {
             CPU.loopCount = 32; // Guarantee some instructions before I/O
             return;
         }
+        writeStart = offset;
         while (count > 0 && offset < IO_BLOCKSIZE) {
             switch (operation) {
                 case 0: // Get a 4 byte tape record length (2 bytes at a time)
@@ -131,6 +144,11 @@ function diskIO(operation, controller, drive, position, address, count, delay) {
                         break;
                     }
                     if ((data = readWordByPhysical(address)) < 0) { // Read memory word
+                        if (operation == 1 && !commitDiskRange(controller.unit[drive], block, writeStart, offset)) {
+                            controller.postProcess(1, controller, drive, block * IO_BLOCKSIZE + offset, address, count);
+                            resumeDiskCPU();
+                            return;
+                        }
                         controller.postProcess(2, controller, drive, block * IO_BLOCKSIZE + offset, address, count);
                         resumeDiskCPU();
                         return; // NXM abort
@@ -228,6 +246,11 @@ function diskIO(operation, controller, drive, position, address, count, delay) {
                 default:
                     panic(); // invalid operation - how did we get here?
             }
+        }
+        if (operation == 1 && !commitDiskRange(controller.unit[drive], block, writeStart, offset)) {
+            controller.postProcess(1, controller, drive, block * IO_BLOCKSIZE + offset, address, count);
+            resumeDiskCPU();
+            return;
         }
         if (count > 0) { // If continuing step to next cache block...
             block++;

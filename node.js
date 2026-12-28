@@ -102,6 +102,7 @@ function createMachine(options = {}) {
             extractXHR, getData, diskIO, ioLPT, ioAPR, ioTTY, ioDPC,
             get diskBlockReader() { return diskBlockReader; },
             set diskBlockReader(fn) { diskBlockReader = fn; },
+            set diskBlockWriter(fn) { diskBlockWriter = fn; },
             get printerOutput() { return printerOutput; },
             set printerOutput(fn) { printerOutput = fn; }
         };
@@ -114,7 +115,7 @@ function createMachine(options = {}) {
     context.diskBlockReader = async (name, block, done) => {
         let file, result;
         try {
-            file = await fs.promises.open(path.join(mediaDir, name), "r");
+            file = await fs.promises.open(writableImages.get(name) || path.join(mediaDir, name), "r");
             const data = Buffer.alloc(blockSize);
             let length = 0;
             while (length < blockSize) {
@@ -139,7 +140,69 @@ function createMachine(options = {}) {
         }
         if (!closed) done(result);
     };
+    // Opt-in write-through for existing disk images only.
+    if (options.writable) {
+        context.diskBlockWriter = (name, position, data) => {
+            let fd;
+            try {
+                if (!/^dpa[0-7]\.dsk$/.test(name)) throw new Error("Not a writable RP03 image");
+                if (!writableImages.has(name)) throw new Error("Image is not reserved");
+                fd = fs.openSync(writableImages.get(name), "r+");
+                if (position + data.length > fs.fstatSync(fd).size)
+                    throw new Error("Write outside disk image");
+                let written = 0;
+                while (written < data.length) {
+                    const n = fs.writeSync(fd, data, written, data.length - written, position + written);
+                    if (!n) throw new Error("Short disk write");
+                    written += n;
+                }
+                fs.fsyncSync(fd);
+                fs.closeSync(fd);
+                fd = undefined;
+                return true;
+            } catch (error) {
+                reportError(error.message);
+                return false;
+            } finally {
+                if (fd !== undefined) {
+                    try { fs.closeSync(fd); } catch (error) { reportError(error.message); }
+                }
+            }
+        };
+    }
     context.printerOutput = printer;
+
+    // Reserve canonical images, including images reached through symlinks.
+    const locks = [];
+    const writableImages = new Map();
+    function releaseLocks() {
+        while (locks.length) fs.unlinkSync(locks.pop());
+    }
+    if (options.writable) {
+        try {
+            for (let drive = 0; drive < 8; drive++) {
+                const name = "dpa" + drive + ".dsk";
+                let image;
+                try { image = fs.realpathSync(path.join(mediaDir, name)); }
+                catch (error) {
+                    if (error.code === "ENOENT") continue;
+                    throw error;
+                }
+                const stat = fs.statSync(image);
+                if (!stat.isFile() || stat.nlink !== 1)
+                    throw new Error("Writable image must be a regular file without hard links: " + image);
+                const lock = image + ".pdp10-js-write-lock";
+                const fd = fs.openSync(lock, "wx", 0o600);
+                locks.push(lock);
+                try { fs.writeFileSync(fd, String(process.pid) + "\n"); }
+                finally { fs.closeSync(fd); }
+                writableImages.set(name, image);
+            }
+        } catch (error) {
+            releaseLocks();
+            throw error;
+        }
+    }
 
     // Preserve type-ahead while the emulated CTY input register is busy.
     let pending = "";
@@ -165,7 +228,9 @@ function createMachine(options = {}) {
             if (!inputTimer) drainInput();
         },
         close() {
+            if (closed) return;
             closed = true;
+            releaseLocks();
             for (const timer of timers) clearTimeout(timer);
             timers.clear();
         }
@@ -177,14 +242,15 @@ function cli() {
         options: {
             help: { type: "boolean", short: "h" },
             "media-dir": { type: "string", default: "." },
-            printer: { type: "string" }
+            printer: { type: "string" },
+            writable: { type: "boolean" }
         }
     });
     if (values.help) {
         process.stdout.write(
-            "Usage: node node.js [--media-dir DIR] [--printer FILE]\n" +
+            "Usage: node node.js [--media-dir DIR] [--printer FILE] [--writable]\n" +
             "RP03 images: dpa0.dsk ... dpa3.dsk; tapes: mta0.tap ... mta2.tap.\n" +
-            "Images are read-only; guest disk changes live in memory.\n" +
+            "Guest disk changes live in memory unless --writable is supplied.\n" +
             "Printer output callback only; guest LPT dispatch is disabled.\n" +
             "Ctrl-] exits; Ctrl-C is sent to the guest on a raw terminal.\n");
         return;
@@ -209,6 +275,7 @@ function cli() {
 
     machine = createMachine({
         mediaDir: values["media-dir"],
+        writable: values.writable,
         output: text => process.stdout.write(text),
         printer: text => {
             if (printerFd !== null) fs.writeSync(printerFd, text);
