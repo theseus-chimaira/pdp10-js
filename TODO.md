@@ -6,16 +6,17 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
 ## 1. Priority 1: DEC diagnostics and CPU correctness
 
 - [ ] Establish a reproducible standalone diagnostic harness using the
-      bundled DIAMON.js, SUBRTN.js and 20 DBK*.js images. Validate memory
+      bundled DIAMON.js, SUBRTN.js, KLDDT.js and 27 DBK*.js images. Validate memory
       load order, initial PC, accumulator/register state, switches,
       monitor startup, completion criteria and required hardware.
 - [ ] Locate the original KLAD sources and diagnostic manuals for
       interpreting reports; upstream reference:
       http://pdp-10.trailing-edge.com/klad_sources/index.html
-- [ ] Obtain or locate DBKAA-DBKAG and DIAMON.SAV if necessary.
-      RUN DIAMON in the currently downloaded TOPS-10 installation
-      reports "DIAMON.SAV not found" in the default search path.
-      Do not claim the files are absent from every directory.
+- [ ] Locate the missing DBKCB diagnostic. DBKAA-DBKAG and KLDDT
+      have been recovered. TOPS-10 BACKUP restores the historical
+      monitor and diagnostics from the KLAD tape; DIAMON reaches its
+      command prompt. Automate this restore in daimos-testkit and
+      qualify diagnostic execution. Guest writes are volatile.
 - [ ] Reproduce upstream reported DBKAA-DBKAG progress and DBKAH
       illegal instruction at user PC 030707; independently verify.
 - [ ] Run all applicable bundled diagnostics with bounded execution,

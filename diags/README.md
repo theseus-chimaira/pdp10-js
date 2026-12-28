@@ -109,3 +109,18 @@ DBKAC was recovered from the Interim Computer Museum tape 400176.tu56
 using tendmp -x from https://github.com/larsbrinkhoff/pdp10-its-disassembler.
 All 1772 loaded words and entry 004001 match SIMH.
 SHA-256 dbkac.sav: cddd15719c0402634d08ec460e3e730bbdfd1d475b1697b414c48389e4061403
+
+## KLDDT recovery
+
+The original KLDDT.SAV is available from the same KLAD archive:
+https://pdp-10.trailing-edge.com/klad_sources/01/klad.sources/klddt.sav
+
+SHA-256 klddt.sav:
+c3da91012bc10d23f63a8a1267cd1aee91ddc6edbd128aadcb9f42b242eab02c
+
+All 3337 loaded words and entry 010000 match SIMH KI10 `load -c -s`.
+KLDDT.js is the converted image, not a validated standalone startup sequence.
+Under TOPS-10, the original KLAD BACKUP tape can restore DIAMON, SUBRTN,
+KLDDT and DBK*.SAV to [1,2]. DIAMON 0.14 then reaches its command prompt
+without the missing-KLDDT warning. The tape is available separately at
+https://pdp-10.trailing-edge.com/tapes/klad_sources.tap.bz2 .
