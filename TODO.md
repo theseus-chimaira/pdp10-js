@@ -99,7 +99,8 @@ values, but has no graphical server or remote panel protocol.
       keep original reference images read-only by default.
 - [x] Implement synchronous write-through and explicit session close;
       browser BASIC save/restart verified manually.
-- [ ] Qualify Node writable mode and storage error paths with automated tests.
+- [x] Qualify Node writable mode and storage error paths with automated tests.
+- [x] Qualify CGI protocol and injected I/O errors on Linux and OpenBSD.
 - [ ] Bound image/cache accesses to actual configured disk geometry;
       audit short images, EOF, transfer completion and read/compare.
 - [ ] Complete RP03 verify/header operations, controller error flags,
