@@ -650,7 +650,7 @@ function writeLong(AC, splitDouble) {
 // FDVL Floating Divide Long    C(AC) <- C(AC,AC+1) / C(E), C(AC+1) <- R !! Note different use of operands
 function longOp(opCode, AC, effectiveAddress) {
     "use strict";
-    var src, acc, op, rem, remainder, quotient;
+    var src, acc;
     if ((src = readWordByVirtual(effectiveAddress)) >= 0) {
         if (opCode != 0o171) {
             acc = splitDouble(CPU.accumulator[AC], 0);
@@ -660,38 +660,94 @@ function longOp(opCode, AC, effectiveAddress) {
                 }
                 writeLong(AC, acc);
             }
-        } else { // FDVL is the only instruction that actually reads a long operand (2 * 27 bit fraction) which comes from two accumulators
-            //console.log("debug FDVL " + CPU.accumulator[AC].toString(8) + " " + CPU.accumulator[nextAC(AC)].toString(8) + " " + src.toString(8) + " ");
-            if (!src) {
-                setFlags(flagAOV | flagTR1 | flagFOV | flagDCX); // Divide by zero
-                return -1;
-            }
-            if (!CPU.accumulator[AC]) { // If high word is zero then just generate zeros
-                CPU.accumulator[AC] = 0;
-                CPU.accumulator[nextAC(AC)] = 0;
-            } else {
-                op = splitFloat(src);
-                acc = splitDouble(CPU.accumulator[AC], CPU.accumulator[nextAC(AC)] % BIT8); // Let splitDouble handle negative operand for us but then we use BASE17...
-                remainder = [Math.trunc(acc[2] / (1 << 24)), Math.trunc(acc[2] / (1 << 7)) % BASE17, ((acc[2] % (1 << 7)) * (1 << 10)) + (Math.trunc(acc[3] / BASE17) % (1 << 10)), acc[3] % BASE17];
-                quotient = divideWords(remainder, [Math.trunc(op[2] / BASE17), op[2] % BASE17], BASE17, 0);
-                if (quotient[1] > 0o10000) {
-                    setFlags(flagAOV | flagTR1 | flagFOV | flagDCX); // Divide by too big for KI10
-                    return -1;
-                }
-                rem = [acc[0], acc[1] - 27, remainder[2] * BASE17 + remainder[3]];
-                acc[0] *= op[0]; // Determine sign
-                acc[1] -= op[1] - 128;
-                acc[2] = quotient[1] * BASE17 + quotient[2];
-                normalizeFloat(acc);
-                CPU.accumulator[AC] = makeFloat(acc, 0);
-                if (acc[1] < 0) {
-                    CPU.accumulator[nextAC(AC)] = 0;
-                } else {
-                    CPU.accumulator[nextAC(AC)] = makeFloat(rem, 0);
-                }
-            }
+        } else {
+            longDivide(AC, src);
         }
     }
+}
+
+// KI10 FDVL uses a signed 54-bit dividend fraction and a 27-bit
+// divisor fraction. The low input word contributes only its fraction;
+// the output remainder has the dividend's sign and its own exponent.
+function longDivide(AC, src) {
+    "use strict";
+    var highWord = CPU.accumulator[AC],
+        low = CPU.accumulator[nextAC(AC)] % BIT8,
+        dividendNegative = highWord >= wordSign,
+        divisorNegative = src >= wordSign,
+        dividend = splitFloat(highWord),
+        divisor = splitFloat(src),
+        high = dividend[2] % BIT8,
+        den = divisor[2] % BIT8,
+        exponent = dividend[1] - divisor[1] + 129,
+        remainderExponent = dividend[1] - 26,
+        quotient = 0, i;
+
+    // Complement the entire dividend fraction, carrying from the low
+    // half. The exponent and sign fields of AC+1 are not operands.
+    if (dividendNegative && low) {
+        low = BIT8 - low;
+        high = (high + BIT8 - 1) % BIT8;
+    }
+
+    // The hardware checks for zero or a fraction ratio >= 2 before
+    // changing either accumulator, including unnormalized operands.
+    if (high >= 2 * den) {
+        if (!CPU.interruptMode) {
+            setFlags(flagAOV | flagTR1 | flagFOV | flagDCX);
+        }
+        return;
+    }
+
+    // Normalize the dividend relative to the divisor. Keep the 54-bit
+    // value in two limbs: no intermediate exceeds 28 bits, and no
+    // floating-point rounding or BigInt allocation is needed.
+    if (high < den) {
+        low *= 2;
+        high = high * 2 + Math.trunc(low / BIT8);
+        low %= BIT8;
+        exponent--;
+        remainderExponent--;
+    }
+    for (i = 0; i < 27; i++) {
+        quotient *= 2;
+        if (high >= den) {
+            high -= den;
+            quotient++;
+        }
+        if (i != 26) {
+            low *= 2;
+            high = high * 2 + Math.trunc(low / BIT8);
+            low %= BIT8;
+        }
+    }
+
+    // The quotient is normalized; the residual high limb is not.
+    // Both exponents remain unwrapped until their range is checked.
+    if (quotient) {
+        while (quotient < BIT9) {
+            quotient *= 2;
+            exponent--;
+        }
+    } else {
+        exponent = remainderExponent = 0;
+    }
+    if (!CPU.interruptMode && (exponent & 0o400)) {
+        setFlags(flagAOV | flagTR1 | flagFOV |
+                 ((exponent & 0o200) ? flagFXU : 0));
+    }
+    CPU.accumulator[AC] = quotient ?
+        longDivideWord(dividendNegative != divisorNegative, exponent, quotient) : 0;
+    CPU.accumulator[nextAC(AC)] = high && remainderExponent >= 0 ?
+        longDivideWord(dividendNegative, remainderExponent, high) : 0;
+}
+
+// FDVL's negative fraction and exponent are independently complemented.
+function longDivideWord(negative, exponent, fraction) {
+    "use strict";
+    exponent &= 0xff;
+    return negative ? (exponent ^ 0o777) * BIT8 + BIT8 - fraction :
+                      exponent * BIT8 + fraction;
 }
 
 // Floating values are split into a sign, exponent, and a fraction containing 27 bits which 

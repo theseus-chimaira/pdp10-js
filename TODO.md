@@ -32,9 +32,9 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
 - [ ] Qualify DBKAI (reached SHIFT-ROTATE banner; standalone execution
       did not establish completion within the exploratory time limit).
 - [ ] Continue DBKDA arithmetic reliability diagnostic. FMPL low-word
-      exponent handling corrected and regression-tested. Replay now
-      reaches the FDVL divide-check discrepancy at 032125; DEC and SIMH
-      agree that AC1/AC2 must remain unchanged with the divide-check flag.
+      exponent handling and FDVL quotient/remainder/divide-check behavior
+      corrected and regression-tested. Replay now reaches FADL at 032130:
+      the negative low result word differs from DEC and SIMH by one bit.
 - [ ] Build focused, source-backed tests for each confirmed CPU bug;
       compare with historical manuals and a known-good KI10 simulator
       (e.g. sims/BIN/pdp10-ki).
