@@ -1,4 +1,4 @@
-// Javascript PDP Emulator v3.2
+// Javascript PDP Emulator
 // written by Paul Nankervis
 // Please send suggestions, fixes and feedback to paulnank@hotmail.com
 //

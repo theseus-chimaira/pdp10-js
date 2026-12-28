@@ -4,10 +4,10 @@
 
 This repository contains code to emulate a DECsystem-10 (PDP-10 KI10) computer originally manufactured by Digital Equipment Corporation (DEC).
 
-The code normally resides at: [https://skn.noip.me/pdp10/pdp10.html](https://skn.noip.me/pdp10/pdp10.html)
+The original upstream browser emulator is available at: [https://skn.noip.me/pdp10/pdp10.html](https://skn.noip.me/pdp10/pdp10.html)
 
 
-## DECsystem-10 (PDP-10 KI10) Emulator
+## Original upstream author's introduction
 
 This emulator follows from earlier work on a [PDP-11 emulator](https://skn.noip.me/pdp11/) and was written after prompting by various people.
 
@@ -63,25 +63,31 @@ The existing SIMH disk format stores each 36-bit word in eight bytes,
 little-endian. Disk writes are cached in RAM and discarded on exit, as
 in the browser; the source images are never modified.
 
-The optional `--printer FILE` appends printer output to a host file;
-otherwise printer output goes to stderr. The original browser version
-remains available through `pdp10.html`. Guest LPT dispatch is disabled;
-the printer option only configures the host callback.
+The optional `--printer FILE` configures a host callback that appends
+output to a file (stderr by default). Guest LPT dispatch is disabled.
+The standalone browser interface remains available through `pdp10.html`.
 
 The Node host shares the original CPU, floating-point, I/O and bootstrap
 scripts in one compiled lexical scope. It reads local image blocks asynchronously
 and requires no DOM or HTTP server.
 
+## Reference media and tests
+
+See `diags/README.md` for recovered DEC diagnostics and `TODO.md` for
+remaining work. Host and original-media boot regressions are maintained
+in daimos-testkit. Standalone diagnostic exploration is not acceptance.
+Durable technical documentation is in pdp10-doc/TOOLS/PDP10-JS.MD.
+
 ## Disk Images
 
-This emulator currently has only one operating system configured which uses four RP03 disks to run TOPS-10 v6.03A. The version was chosen to match the TOPS-10 I used at La Trobe University. The login password for account 1,2 is 'FAILSA'.
+The qualified reference operating system uses four RP03 disks to run TOPS-10 v6.03A. The original author chose this release to match the TOPS-10 used at La Trobe University. The login password for account 1,2 is 'FAILSA'.
 
 This configuration was built from software and automated scripts provided by Richard Cornwell at [http://www.sky-visions.com/dec/](http://www.sky-visions.com/dec/), which is an excellent source of PDP-10 software and materials. My other major source for PDP-10 materials was [http://pdp-10.trailing-edge.com/](http://pdp-10.trailing-edge.com/)
 
 
 
 
-### Example Boot log
+### Historical upstream boot log
 
 
 ```

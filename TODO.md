@@ -5,12 +5,14 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
 
 ## 1. Priority 1: DEC diagnostics and CPU correctness
 
-- [ ] Establish a reproducible standalone diagnostic harness using the
-      bundled DIAMON.js, SUBRTN.js, KLDDT.js and 27 DBK*.js images. Validate memory
-      load order, initial PC, accumulator/register state, switches,
-      monitor startup, completion criteria and required hardware.
-- [ ] Locate the original KLAD sources and diagnostic manuals for
-      interpreting reports; upstream reference:
+- [ ] Qualify the existing exploratory standalone diagnostic harness in
+      daimos-testkit (pdp10-js-diagnostic-tests). It already bounds
+      execution and records PC/opcode, but does not load KLDDT or
+      establish PASS criteria. Validate load order, initial PC,
+      accumulator/register state, switches, monitor startup, completion
+      criteria and required hardware for the 27 DBK*.js images.
+- [ ] Identify the relevant diagnostic manuals and startup contracts in
+      the known KLAD source archive:
       http://pdp-10.trailing-edge.com/klad_sources/index.html
 - [ ] Locate the missing DBKCB diagnostic. DBKAA-DBKAG and KLDDT
       have been recovered. TOPS-10 BACKUP restores the historical
@@ -93,7 +95,7 @@ values, but has no graphical server or remote panel protocol.
 
 ## 4. Priority 4: persistent storage and existing devices
 
-- [ ] Add explicit writable disk mode or versioned copy-on-write media;
+- [ ] Add explicit writable disk mode or copy-on-write media;
       keep original reference images read-only by default.
 - [ ] Implement dirty-block writeback, flush/close, error handling and
       restart persistence; verify guest writes via controller DMA.
@@ -105,7 +107,7 @@ values, but has no graphical server or remote panel protocol.
       cache eviction and restart persistence; rerun real TOPS-10.
 - [ ] Restore guest LPT dispatcher only after validating controller
       semantics. Current --printer option is only a host callback;
-      README/help should not imply guest printing is operational.
+      README/help already distinguish the callback from guest printing.
 - [ ] Complete and test TM10B read/compare/positioning, write protection,
       writing and tape marks using real SIMH images.
 - [ ] Test browser media access separately; retain existing browser

@@ -3,7 +3,7 @@
 
 This folder contains advanced material for debugging a PDP-10 CPU. Please ignore it unless you plan to do some serious debugging!
 
-These are Javascript diagnotics for the DECsystem-10 (PDP-10 KI10) emulator at: [https://skn.noip.me/pdp10/pdp10.html](https://skn.noip.me/pdp10/pdp10.html)
+These are Javascript diagnostics for the DECsystem-10 (PDP-10 KI10) emulator at: [https://skn.noip.me/pdp10/pdp10.html](https://skn.noip.me/pdp10/pdp10.html)
 
 The sources for the KI10 KLAD diagnostics can be found at [http://pdp-10.trailing-edge.com/klad_sources/index.html](http://pdp-10.trailing-edge.com/klad_sources/index.html). Javascript versions were produced from the related .sav files using a python script.
 
@@ -11,7 +11,9 @@ The KI10 specific materials for the PDP-10 CPU diagnostics all have the prefix D
 
 More advanced diagnostics also require that diamon and subrtn are loaded before execution. This is done by editing pdp10.html to include the desired javascript files.
 
-Most of the simpler diagnostics are able to be run under TOPS-10 as below...
+The following historical upstream transcript predates KLDDT recovery.
+It is not a current diagnostic acceptance result. The existing bounded
+standalone runner in daimos-testkit reports exploratory results only.
 
 
 ```
