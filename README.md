@@ -60,8 +60,11 @@ The media directory defaults to the current working directory. Name SIMH
 RP03 images `dpa0.dsk` through `dpa3.dsk` and tape images `mta0.tap`
 through `mta2.tap`. The images are not included in this repository.
 The existing SIMH disk format stores each 36-bit word in eight bytes,
-little-endian. Disk writes are cached in RAM and discarded on exit, as
-in the browser; the source images are never modified.
+little-endian. Disk writes are volatile by default. Use `--writable` with private disk
+images to enable synchronous persistent writes. The browser requires
+the OpenBSD httpd/slowcgi disk backend and `?writable`; log out of the
+guest before selecting Close writable session. Keep reference images
+unchanged.
 
 The optional `--printer FILE` configures a host callback that appends
 output to a file (stderr by default). Guest LPT dispatch is disabled.

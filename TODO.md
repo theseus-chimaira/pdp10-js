@@ -95,10 +95,11 @@ values, but has no graphical server or remote panel protocol.
 
 ## 4. Priority 4: persistent storage and existing devices
 
-- [ ] Add explicit writable disk mode or copy-on-write media;
+- [x] Add explicit writable disk mode;
       keep original reference images read-only by default.
-- [ ] Implement dirty-block writeback, flush/close, error handling and
-      restart persistence; verify guest writes via controller DMA.
+- [x] Implement synchronous write-through and explicit session close;
+      browser BASIC save/restart verified manually.
+- [ ] Qualify Node writable mode and storage error paths with automated tests.
 - [ ] Bound image/cache accesses to actual configured disk geometry;
       audit short images, EOF, transfer completion and read/compare.
 - [ ] Complete RP03 verify/header operations, controller error flags,
