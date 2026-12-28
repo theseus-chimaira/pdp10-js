@@ -37,8 +37,10 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
       double add/subtract cancellation and shift-count decoding are
       completed; retain their existing regressions rather than reopen
       those fixes without new failure evidence.
-- [ ] Audit nonexistent-memory behavior and undefined panic() calls;
-      return correct architectural error/status rather than host crashes.
+- [x] Implement terminal panic shutdown with durable writable-media
+      session release and focused Node/browser regression coverage.
+- [ ] Audit nonexistent-memory behavior and existing panic() call sites;
+      return correct architectural error/status for guest-visible faults.
 - [ ] Verify clock timing and APR reset/error semantics.
 
 ## 2. Priority 2: original graphical front panel on Node.js

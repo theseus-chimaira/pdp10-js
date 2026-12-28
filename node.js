@@ -17,19 +17,28 @@ function createMachine(options = {}) {
     const reportError = options.reportError || (() => {});
     const timers = new Set();
     let closed = false;
+    let fatalError = null;
+
+    // Only the terminal panic exception is consumed at host event boundaries.
+    function runCallback(fn, ...args) {
+        if (closed) return;
+        try { return fn(...args); }
+        catch (error) { if (error !== fatalError) throw error; }
+    }
 
     function timeout(fn, delay, ...args) {
         if (closed) return;
         const timer = setTimeout(() => {
             timers.delete(timer);
-            if (!closed) fn(...args);
+            runCallback(fn, ...args);
         }, delay);
         timers.add(timer);
         return timer;
     }
 
     function interval(fn, delay) {
-        const timer = setInterval(fn, delay);
+        if (closed) return;
+        const timer = setInterval(() => runCallback(fn), delay);
         timers.add(timer);
         return timer;
     }
@@ -104,6 +113,8 @@ function createMachine(options = {}) {
         return {
             CPU, RP03, tty, pi, apr, pag, mtc, mts, lpt, panel, log,
             main, ttyInput, bootLoad, reboot, resetCPU, XCT, executeCycle, getWordByVirtual,
+            panic,
+            set panicShutdown(fn) { panicShutdown = fn; },
             mapVirtualToPhysical, readWordByPhysical, writeWordByPhysical,
             extractXHR, getData, diskIO, ioLPT, ioAPR, ioTTY, ioDPC,
             get diskBlockReader() { return diskBlockReader; },
@@ -144,11 +155,12 @@ function createMachine(options = {}) {
                 }
             }
         }
-        if (!closed) done(result);
+        runCallback(done, result);
     };
     // Opt-in write-through for existing disk images only.
     if (options.writable) {
         context.diskBlockWriter = (name, position, data) => {
+            if (closed) return false;
             let fd;
             try {
                 if (!/^dpa[0-7]\.dsk$/.test(name)) throw new Error("Not a writable RP03 image");
@@ -182,7 +194,12 @@ function createMachine(options = {}) {
     const locks = [];
     const writableImages = new Map();
     function releaseLocks() {
-        while (locks.length) fs.unlinkSync(locks.pop());
+        let failure;
+        while (locks.length) {
+            try { fs.unlinkSync(locks.pop()); }
+            catch (error) { if (!failure) failure = error; }
+        }
+        if (failure) throw failure;
     }
     if (options.writable) {
         try {
@@ -211,6 +228,21 @@ function createMachine(options = {}) {
         }
     }
 
+    function closeMachine() {
+        if (closed) return;
+        stopTimers();
+        releaseLocks();
+    }
+
+    context.panicShutdown = error => {
+        fatalError = error;
+        try { closeMachine(); }
+        finally {
+            if (options.onPanic) options.onPanic(error);
+            else console.error(error.stack);
+        }
+    };
+
     // Preserve type-ahead while the emulated CTY input register is busy.
     let pending = "";
     let inputTimer = false;
@@ -227,18 +259,14 @@ function createMachine(options = {}) {
 
     return {
         context,
-        start() { context.main(); },
+        start() { runCallback(context.main); },
         input(text) {
             if (closed) return;
             if (text.charCodeAt(0) === 3) pending = "";
             pending += text;
-            if (!inputTimer) drainInput();
+            if (!inputTimer) runCallback(drainInput);
         },
-        close() {
-            if (closed) return;
-            stopTimers();
-            releaseLocks();
-        }
+        close: closeMachine
     };
 }
 
@@ -287,6 +315,11 @@ function cli() {
             else process.stderr.write(text);
         },
         reportError: message => process.stderr.write("Image I/O: " + message + "\n"),
+        onPanic: error => {
+            process.stderr.write(error.stack + "\n");
+            process.exitCode = 1;
+            stop();
+        },
         console: { log: (...args) => console.error(...args) }
     });
     if (input.isTTY) input.setRawMode(true);

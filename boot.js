@@ -258,7 +258,7 @@ bootLoad();
 
 // Reload the bootstrap at an instruction boundary, never during disk DMA.
 function reboot() {
-    if (CPU.loopPause || (RP03.coniStatus & BIT31)) return false;
+    if (panicError || CPU.loopPause || (RP03.coniStatus & BIT31)) return false;
     resetCPU();
     bootLoad();
     CPU.halt = 0;

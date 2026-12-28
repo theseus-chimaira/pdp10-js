@@ -116,6 +116,28 @@ var CPU = {
     userTable: 0 // base address of user map
 };
 
+// A host panic is terminal, unlike an emulated HALT or CPU reset.
+// Completed writable disk transfers have already been synchronized by the
+// host writer. Never continue an instruction or commit a partial DMA range.
+var panicError = null;
+var panicShutdown = function(error) { console.log(error.stack); };
+
+function panic(message) {
+    if (!panicError) {
+        panicError = new Error("PDP10-JS panic at PC " + CPU.PC.toString(8) +
+            (message ? ": " + message : ""));
+        CPU.halt = 2;
+        CPU.loopCount = 0;
+        CPU.miscLights = (CPU.miscLights | 4) & ~2;
+        try {
+            panicShutdown(panicError);
+        } catch (error) {
+            console.log("Panic shutdown failed: " + error.message);
+        }
+    }
+    throw panicError;
+}
+
 function resetCPU() {
     "use strict";
     pi.coniStatus = 0; // Nuke status completely
@@ -2060,7 +2082,7 @@ var mainPending = false;
 function main() {
     "use strict";
     var loopTime;
-    if (!CPU.halt && !CPU.loopPause && !mainPending) {
+    if (!panicError && !CPU.halt && !CPU.loopPause && !mainPending) {
         loopTime = Date.now();
         for (CPU.loopCount = CPU.loopBase; CPU.loopCount > 0; --CPU.loopCount) {
             executeCycle();

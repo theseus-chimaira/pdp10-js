@@ -63,7 +63,10 @@ The existing SIMH disk format stores each 36-bit word in eight bytes,
 little-endian. Disk writes are volatile by default. Use `--writable` with private disk
 images to enable synchronous persistent writes. The browser requires
 the OpenBSD httpd/slowcgi disk backend and `?writable`; log out of the
-guest before selecting Close writable session. Keep reference images
+guest before selecting Close writable session. A host panic stops the
+CPU and releases writable sessions; completed writes are already
+fsync'ed. It cannot flush data still buffered in the guest or complete
+an interrupted DMA. Keep reference images
 unchanged.
 
 The optional `--printer FILE` configures a host callback that appends

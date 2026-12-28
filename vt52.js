@@ -348,6 +348,7 @@ function vt52KeyPasteEvent(event) {
 
 function vt52Input(unit, string) {
     "use strict";
+    if (panicError) return;
     var vt52 = VT52[unit];
     if (string.length > 0) {
         if (string.charCodeAt(0) == 3) {

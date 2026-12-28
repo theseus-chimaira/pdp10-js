@@ -87,6 +87,7 @@ function resumeDiskCPU() {
 
 function getData(xhr, operation, controller, drive, position, address, count) {
     "use strict";
+    if (panicError) return;
     if ((diskBlockWriter && operation >= 1 && operation <= 3 && xhr.status == 200) ||
         extractXHR(xhr, controller.unit[drive].cache, ~~(position / IO_BLOCKSIZE)) < 0) {
         controller.postProcess(1, controller, drive, position, address, count); // NXD - invoke error callback
@@ -104,6 +105,7 @@ function getData(xhr, operation, controller, drive, position, address, count) {
 function diskIO(operation, controller, drive, position, address, count, delay) {
     "use strict";
     var block, offset, cache, data, i, writeStart;
+    if (panicError) return;
             if (delay) {
                 CPU.loopPause = 1; // Pause CPU loop to avoid disk timeouts
                 //CPU.loopCount = 32; // Don't allow too many instructions until pause
@@ -510,6 +512,7 @@ function RP03_end(err, controller, drive, position, address, count) {
 }
 
 function RP03_seek(drive, cylinder) {
+    if (panicError) return;
     if (RP03.coniStatus & BIT31) { // if drive busy defer seek end (says the manual!)
         setTimeout(RP03_seek, 4, drive, cylinder);
     } else {
@@ -524,6 +527,7 @@ function RP03_seek(drive, cylinder) {
 }
 
 function RP03_dataoEnd() {
+    if (panicError) return;
     if (!(RP03.coniStatus & BIT32)) { // If not already done
         RP03.coniStatus |= BIT32; // Done set 
         interrupt(1, 40, deviceDPC, RP03.coniStatus);
@@ -960,7 +964,7 @@ var tty = {
 // Accept one seven-bit CTY character when the guest has consumed the last.
 function ttyInput(unit, ch) {
     "use strict";
-    if (tty.coniStatus & BIT30) {
+    if (panicError || (tty.coniStatus & BIT30)) {
         return 0;
     }
     tty.inputChar = ch;
@@ -1274,7 +1278,7 @@ function clockInterrupt() {
     }
 }
 
-setInterval(clockInterrupt, 16);
+var clockTimer = setInterval(clockInterrupt, 16);
 
 const ioName = ["BLKI", "DATAI", "BLKO", "DATAO", "CONO", "CONI", "CONSZ", "CONSO"];
 

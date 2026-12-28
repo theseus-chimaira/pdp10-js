@@ -885,11 +885,11 @@
                         <div class=button_aqua onclick="clickOperatingSwitch(4);"><div class=button_insert><div id=os4 class=button_lamp></div></div></div>
                         <div class=button_blank></div>
                         <div class=button_brass onclick="flickSwitchLight('b_readin');"><div class=button_insert><div id=b_readin class=button_lamp></div></div></div>
-                        <div class=button_aqua onclick="flickSwitchLight('b_start'); clearFlags(flagUSR | flagPUB); CPU.PC=panel.addressSwitches; CPU.miscLights=3; if (CPU.halt) {CPU.halt=0; main();}"><div class=button_insert><div id=b_start class=button_lamp></div></div></div>
-                        <div class=button_brass onclick="flickSwitchLight('b_cont'); if (CPU.halt) {CPU.miscLights=3; CPU.halt=0; main();}"><div class=button_insert><div id=b_cont class=button_lamp></div></div></div>
+                        <div class=button_aqua onclick="if (panicError) return; flickSwitchLight('b_start'); clearFlags(flagUSR | flagPUB); CPU.PC=panel.addressSwitches; CPU.miscLights=3; if (CPU.halt) {CPU.halt=0; main();}"><div class=button_insert><div id=b_start class=button_lamp></div></div></div>
+                        <div class=button_brass onclick="if (panicError) return; flickSwitchLight('b_cont'); if (CPU.halt) {CPU.miscLights=3; CPU.halt=0; main();}"><div class=button_insert><div id=b_cont class=button_lamp></div></div></div>
                         <div class=button_aqua onclick="flickSwitchLight('b_stop'); CPU.miscLights|=4; CPU.miscLights&=~2; CPU.halt=2;"><div class=button_insert><div id=b_stop class=button_lamp></div></div></div>
                         <div class=button_brass onclick="flickSwitchLight('b_reset'); resetCPU(); CPU.miscLights=1; CPU.halt=2;"><div class=button_insert><div id=b_reset class=button_lamp></div></div></div>
-                        <div class=button_aqua onclick="flickSwitchLight('b_xct'); XCT(panel.dataSwitches, 0);"><div class=button_insert><div id=b_xct class=button_lamp></div></div></div>
+                        <div class=button_aqua onclick="if (panicError) return; flickSwitchLight('b_xct'); XCT(panel.dataSwitches, 0);"><div class=button_insert><div id=b_xct class=button_lamp></div></div></div>
                         <div class=button_brass onclick="flickSwitchLight('b_et'); panelExamine(0);"><div class=button_insert><div id=b_et class=button_lamp></div></div></div>
                         <div class=button_aqua onclick="flickSwitchLight('b_en'); panelExamine(1);"><div class=button_insert><div id=b_en class=button_lamp></div></div></div>
                         <div class=button_blank></div>
@@ -917,7 +917,7 @@
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(27))">ESC</button>
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(9))">TAB</button>
       <button onclick="vt52Input(vt52LastUnit,String.fromCharCode(0))">Break</button>
-      <button onclick="if (!reboot()) alert('Disk busy; retry after I/O completes.');">REBOOT</button>
+      <button onclick="if (!panicError && !reboot()) alert('Disk busy; retry after I/O completes.');">REBOOT</button>
     </p>
     <p>
     <div id="lpt"></div>
@@ -1116,7 +1116,7 @@ function updateLights() {
     if (panel.modeLights != modeLights) {
         panel.modeLights = updatePanel(panel.modeLights, modeLights, panel.modeLightsId);
     }
-    requestAnimationFrame(updateLights);
+    if (!panicError) requestAnimationFrame(updateLights);
 }
 
 panel.instructionLights = initPanel(panel.instructionLightsId, "i", 36);
