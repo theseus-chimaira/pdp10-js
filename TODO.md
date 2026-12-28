@@ -19,12 +19,14 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
       monitor and diagnostics from the KLAD tape; DIAMON reaches its
       command prompt. Automate this restore in daimos-testkit and
       qualify diagnostic execution. Guest writes are volatile.
-- [ ] Reproduce upstream reported DBKAA-DBKAG progress and DBKAH
-      illegal instruction at user PC 030707; independently verify.
+- [ ] Complete user-mode DBKAA-DBKAG qualification. DBKAA, DBKAB and
+      DBKAD-DBKAG returned to DIAMON; DBKAC was missing from the tape.
+- [ ] Investigate DBKAH user-mode illegal instruction at PC 030707;
+      reproduced even with SUBUSR restored. Standalone DBKAH now
+      completes three iterations after the APR clock request fix.
 - [ ] Run all applicable bundled diagnostics with bounded execution,
       explicit PASS/FAIL/timeout results and first failing PC/opcode.
-- [ ] Investigate DBKAH standalone (executed, no completion established),
-      DBKAI (reached SHIFT-ROTATE banner) and DBKDA (floating-point
+- [ ] Investigate DBKAI (reached SHIFT-ROTATE banner) and DBKDA (floating-point
       discrepancy reports). Verify initialization before treating
       reports as CPU defects.
 - [ ] Build focused, source-backed tests for each confirmed CPU bug;
@@ -41,7 +43,8 @@ TOOLS/PDP10-JS.MD. Preserve standalone browser and Node operation.
       session release and focused Node/browser regression coverage.
 - [ ] Audit nonexistent-memory behavior and existing panic() call sites;
       return correct architectural error/status for guest-visible faults.
-- [ ] Verify clock timing and APR reset/error semantics.
+- [x] Correct level-sensitive APR clock request and clock clear/disable.
+- [ ] Verify remaining clock timing and APR reset/error semantics.
 
 ## 2. Priority 2: original graphical front panel on Node.js
 

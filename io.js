@@ -376,6 +376,13 @@ function checkInterrupt() {
             highMask = mask;
         }
     }
+    // The APR clock has a level-sensitive request, not a queued completion.
+    // It remains asserted until the guest clears the flag or disables it.
+    mask = clockRequestMask();
+    if ((pi.coniStatus & mask) && mask > highMask) {
+        highIndex = -1;
+        highMask = mask;
+    }
     for (i = CPU.interruptQueue.length; --i >= 0;) {
         if (CPU.interruptQueue[i].delay > 0) { // A non-zero delay count is end of loop
             CPU.checkInterruptFlag = 1; // And it requires a check next cycle as well
@@ -407,7 +414,7 @@ function checkInterrupt() {
         if (highIndex >= 0) { // Did interrupt come from device queue?
             priority = CPU.interruptQueue[highIndex].priority;
             CPU.interruptQueue.splice(highIndex, 1); // Remove from queue
-        } else { // Must be program interrupt - compoute priority and ensure only one level of mask is set
+        } else { // Program or clock request: select its highest priority
             mask = highMask;
             for (priority = 8; mask; priority--, mask >>>= 1) {}
         }
@@ -433,7 +440,7 @@ function checkInterrupt() {
 
 function getPendingLights() {
     "use strict";
-    var i, pendingLights = 0;
+    var i, pendingLights = clockRequestMask();
     for (i = CPU.interruptQueue.length; --i >= 0;) {
         if (CPU.interruptQueue[i].delay > 0) { // A non-zero delay count is end of loop
             break;
@@ -1246,16 +1253,16 @@ function ioAPR(ioCode, effectiveAddress) {
             if (operand & BIT22) {
                 apr.coniStatus &= ~BIT23; // Disable auto restart
             }
-            if (operand & BIT24) {
-                apr.coniStatus &= ~BIT25; // Disable clock interrupt
-                interrupt(1, -1, deviceAPR, apr.coniStatus);
+            if (operand & BIT24) { // Disable clock interrupt
+                apr.coniStatus &= ~BIT25;
             }
-            if (operand & BIT26) { // Clear clock
-                interrupt(1, -1, deviceAPR, apr.coniStatus);
+            if (operand & BIT26) { // Clear clock flag
+                apr.coniStatus &= ~BIT26;
             }
             apr.coniStatus |= operand & (BIT21 | BIT23 | BIT25); // Enable timer, auto restart, and clock interrupt
-            apr.coniStatus &= ~(BIT26 | BIT28 | BIT29); // Clear clock, in-out page fail, and nonexistant memory
+            apr.coniStatus &= ~(BIT28 | BIT29); // Existing in-out page fail and NXM handling
             apr.coniStatus = (apr.coniStatus & ~0o77) | (operand & 0o77); // Insert priority interrupt for errors and clock
+            CPU.checkInterruptFlag = 1;
             break;
         case DATAO:
             if ((operand = readWordByVirtual(effectiveAddress)) >= 0) {
@@ -1269,12 +1276,16 @@ function ioAPR(ioCode, effectiveAddress) {
     return apr.coniStatus;
 }
 
+function clockRequestMask() {
+    var priority = apr.coniStatus & 7;
+    return priority && (apr.coniStatus & (BIT25 | BIT26)) == (BIT25 | BIT26)
+        ? BIT28 >>> priority : 0;
+}
+
 function clockInterrupt() {
     if (!CPU.halt && !(apr.coniStatus & BIT26)) {
-        apr.coniStatus |= BIT26; // Set clock done
-        if (apr.coniStatus & BIT25) { // If interrupt enabled do it
-            interrupt(1, 0, deviceAPR, apr.coniStatus); // Create a clock interrupt (use APR device ID)
-        }
+        apr.coniStatus |= BIT26;
+        CPU.checkInterruptFlag = 1;
     }
 }
 
